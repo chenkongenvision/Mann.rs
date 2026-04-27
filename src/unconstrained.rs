@@ -28,10 +28,12 @@ pub struct StencilParams {
 
 impl StencilParams {
     pub fn get_axes(&self) -> (Array1<f32>, Array1<f32>, Array1<f32>) {
+        // Use FFT-aligned grid: N points with spacing L/N, covering [0, L).
+        // The endpoint L is excluded (periodic boundary).
         (
-            linspace(0.0, self.Lx, self.Nx).collect(),
-            linspace(0.0, self.Ly, self.Ny).collect(),
-            linspace(0.0, self.Lz, self.Nz).collect(),
+            Array1::from_iter((0..self.Nx).map(|i| i as f32 * self.Lx / self.Nx as f32)),
+            Array1::from_iter((0..self.Ny).map(|i| i as f32 * self.Ly / self.Ny as f32)),
+            Array1::from_iter((0..self.Nz).map(|i| i as f32 * self.Lz / self.Nz as f32)),
         )
     }
 
@@ -212,9 +214,9 @@ impl Stencil {
             .slice(s![.., .., .., 0, 2])
             .mapv(|x| Complex32::new(x, 0.0));
 
-        let Ruu: Array3<f32> = irfft3d(&mut Ruu_f);
-        let Rvv: Array3<f32> = irfft3d(&mut Rvv_f);
-        let Rww: Array3<f32> = irfft3d(&mut Rww_f);
+        let Ruu: Array3<f32> = irfft3d(&mut Ruu_f.clone());
+        let Rvv: Array3<f32> = irfft3d(&mut Rvv_f.clone());
+        let Rww: Array3<f32> = irfft3d(&mut Rww_f.clone());
 
         // Normalize frequency components
         (

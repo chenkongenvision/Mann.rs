@@ -44,6 +44,20 @@ impl ConstrainedStencil {
     ) -> Self {
         let p: &StencilParams = &stencil.p;
 
+        // Clamp constraint coordinates to FFT grid bounds [0, L*(N-1)/N].
+        let x_max = p.Lx * (p.Nx - 1) as f32 / p.Nx as f32;
+        let y_max = p.Ly * (p.Ny - 1) as f32 / p.Ny as f32;
+        let z_max = p.Lz * (p.Nz - 1) as f32 / p.Nz as f32;
+        let constraints: Vec<Constraint> = constraints
+            .into_iter()
+            .map(|c| Constraint {
+                x: c.x.clamp(0.0, x_max),
+                y: c.y.clamp(0.0, y_max),
+                z: c.z.clamp(0.0, z_max),
+                u: c.u,
+            })
+            .collect();
+
         let (Ruu, _Rvv, _Rww, _Ruw): (Array3<f32>, Array3<f32>, Array3<f32>, Array3<f32>) =
             stencil.correlation_grids();
 
